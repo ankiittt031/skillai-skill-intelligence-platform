@@ -9,18 +9,18 @@ import {
   ClipboardCheck,
   Compass,
   LayoutDashboard,
-  LogOut,
   Menu,
   Moon,
   ShieldCheck,
   Sun,
   UserCircle2,
+  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout({ children }) {
-  const { user, logout, darkMode, setDarkMode } = useAuth();
+  const { user, personas, switchPersona, staticDemo, darkMode, setDarkMode } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -43,9 +43,11 @@ export default function Layout({ children }) {
 
   const currentNav = navItems.find((item) => location.pathname.startsWith(item.to));
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleRoleSwitch = async (e) => {
+    const nextUser = await switchPersona(e.target.value);
+    if (nextUser.role === 'Learner' && location.pathname.startsWith('/admin')) {
+      navigate('/dashboard');
+    }
   };
 
   return (
@@ -55,8 +57,7 @@ export default function Layout({ children }) {
 
       {/* Top Brand + Navigation Shell (Zero Left Sidebar) */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-stone-200 dark:border-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        {/* Row 1: Brand & User Controls */}
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 h-15 py-2.5 flex items-center justify-between gap-4">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               className="lg:hidden p-1.5 rounded-md border border-stone-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
@@ -85,15 +86,26 @@ export default function Layout({ children }) {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-stone-100/80 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700">
-              <div className="h-6 w-6 rounded-full bg-teal-700 text-white text-xs font-bold flex items-center justify-center">
-                {user?.full_name?.charAt(0) || 'U'}
-              </div>
-              <div className="text-xs leading-tight">
-                <span className="font-semibold text-zinc-900 dark:text-white">{user?.full_name}</span>
-                <span className="mx-1.5 text-stone-400">•</span>
-                <span className="font-medium text-teal-700 dark:text-teal-400">{user?.role}</span>
-              </div>
+            <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-zinc-300 border border-stone-200 dark:border-zinc-700">
+              <span className={`h-1.5 w-1.5 rounded-full ${staticDemo ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+              {staticDemo ? 'Static Demo Engine' : 'FastAPI Connected'}
+            </span>
+
+            {/* Instant Persona / Role Switcher (No Login Required) */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-100/90 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700">
+              <Users className="h-3.5 w-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+              <select
+                aria-label="Switch Active Officer Role"
+                value={user?.email || personas[0].email}
+                onChange={handleRoleSwitch}
+                className="bg-transparent text-xs font-semibold text-zinc-900 dark:text-white outline-none cursor-pointer"
+              >
+                {personas.map((p) => (
+                  <option key={p.email} value={p.email} className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white">
+                    {p.full_name} ({p.role})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <button
@@ -102,14 +114,6 @@ export default function Layout({ children }) {
               className="p-2 rounded-lg border border-stone-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-700 transition-colors"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-rose-700 dark:bg-zinc-800 dark:hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>

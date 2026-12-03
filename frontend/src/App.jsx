@@ -2,7 +2,6 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
-import LoginPage from './pages/LoginPage';
 import LearnerDashboard from './pages/LearnerDashboard';
 import ProfilePage from './pages/ProfilePage';
 import CompetencyFrameworkPage from './pages/CompetencyFrameworkPage';
@@ -13,15 +12,12 @@ import PathwaysPage from './pages/PathwaysPage';
 import AssistantPage from './pages/AssistantPage';
 import AdminDashboard from './pages/AdminDashboard';
 
-function ProtectedRoute({ children, roles }) {
+function WorkspaceRoute({ children, roles }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-slate-500">Loading SkillAI...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-stone-500">Loading SkillAI Workspace...</div>;
   }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  if (roles && !roles.includes(user.role)) {
+  if (roles && !roles.includes(user?.role)) {
     return <Navigate to="/dashboard" replace />;
   }
   return <Layout>{children}</Layout>;
@@ -32,77 +28,76 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <LearnerDashboard />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/profile"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <ProfilePage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/competencies"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <CompetencyFrameworkPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/assessment"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <AssessmentPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/skill-gaps"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <SkillGapPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/recommendations"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <RecommendationsPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/pathways"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <PathwaysPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/assistant"
             element={
-              <ProtectedRoute>
+              <WorkspaceRoute>
                 <AssistantPage />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route
             path="/admin"
             element={
-              <ProtectedRoute roles={['Administrator', 'Trainer']}>
+              <WorkspaceRoute roles={['Administrator', 'Trainer']}>
                 <AdminDashboard />
-              </ProtectedRoute>
+              </WorkspaceRoute>
             }
           />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

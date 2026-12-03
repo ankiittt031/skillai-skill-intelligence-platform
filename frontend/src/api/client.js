@@ -1,6 +1,17 @@
+import { handleStaticRequest } from './staticDemoEngine';
+
 const API_BASE = import.meta.env.VITE_API_URL || '';
+let useStaticFallback = false;
+
+export function isStaticMode() {
+  return useStaticFallback;
+}
 
 async function request(path, options = {}) {
+  if (useStaticFallback && !path.startsWith('/api/auth/')) {
+    return handleStaticRequest(path, options);
+  }
+
   const token = localStorage.getItem('skillai_token');
   const headers = {
     'Content-Type': 'application/json',
@@ -8,39 +19,51 @@ async function request(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
 
-  if (response.status === 401) {
-    localStorage.removeItem('skillai_token');
-    localStorage.removeItem('skillai_user');
-  }
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      // Static hosts like Netlify return HTML 200/404 for unknown /api routes
+      useStaticFallback = true;
+      return handleStaticRequest(path, options);
+    }
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.detail || data.message || `Request failed (${response.status})`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 404 && !API_BASE) {
+        useStaticFallback = true;
+        return handleStaticRequest(path, options);
+      }
+      throw new Error(data.detail || data.message || `Request failed (${response.status})`);
+    }
+    return data;
+  } catch (err) {
+    if (err.name === 'AbortError' || err instanceof TypeError) {
+      useStaticFallback = true;
+      return handleStaticRequest(path, options);
+    }
+    throw err;
   }
-  return data;
 }
 
 export const api = {
-  // Auth
   login: (payload) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
-  register: (payload) => request('/api/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
-  forgotPassword: (payload) => request('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify(payload) }),
-  resetPassword: (payload) => request('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/api/auth/me'),
 
-  // Profile & Reference
   getDepartments: () => request('/api/departments'),
   getRoles: () => request('/api/roles'),
   getProfile: (userId) => request(`/api/profile/${userId}`),
   saveProfile: (userId, payload) =>
     request(`/api/profile/${userId}`, { method: 'PUT', body: JSON.stringify(payload) }),
 
-  // Competencies
   getCompetencies: (category = '') =>
     request(`/api/competencies${category ? `?category=${encodeURIComponent(category)}` : ''}`),
   createCompetency: (payload) =>
@@ -53,18 +76,15 @@ export const api = {
       body: JSON.stringify({ requirements }),
     }),
 
-  // Assessment
   getQuestions: () => request('/api/assessment/questions'),
   runAssessment: (payload) =>
     request('/api/assessment', { method: 'POST', body: JSON.stringify(payload) }),
   getAssessmentHistory: (userId) => request(`/api/assessment/${userId}`),
 
-  // Skill Gap
   analyzeSkillGap: (userId) =>
     request('/api/skill-gap/analyze', { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
   getSkillGap: (userId) => request(`/api/skill-gap/${userId}`),
 
-  // Recommendations & Pathways
   generateRecommendations: (userId) =>
     request('/api/recommendations/generate', { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
   getRecommendations: (userId) => request(`/api/recommendations/${userId}`),
@@ -73,7 +93,6 @@ export const api = {
     request('/api/learning-progress', { method: 'POST', body: JSON.stringify(payload) }),
   getIntegrationsStatus: () => request('/api/integrations/status'),
 
-  // Dashboards & Assistant
   getLearnerDashboard: (userId) => request(`/api/dashboard/learner/${userId}`),
   getAdminDashboard: (params = {}) => {
     const qs = new URLSearchParams();

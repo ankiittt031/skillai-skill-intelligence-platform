@@ -1,0 +1,31 @@
+from app.models.entities import (
+    AssessmentResult,
+    Competency,
+    CourseRecommendation,
+    Department,
+    EmployeeProfile,
+    JobRole,
+    LearningPathway,
+    LearningProgress,
+    LearningResource,
+    RoleCompetency,
+    SkillGapReport,
+    User,
+    UserCompetency,
+)
+
+__all__ = [
+    "User",
+    "Department",
+    "JobRole",
+    "EmployeeProfile",
+    "Competency",
+    "RoleCompetency",
+    "UserCompetency",
+    "AssessmentResult",
+    "SkillGapReport",
+    "LearningResource",
+    "CourseRecommendation",
+    "LearningPathway",
+    "LearningProgress",
+]
